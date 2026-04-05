@@ -92,13 +92,19 @@ app.post('/api/contribution-intelligence/sync', async (request, response) => {
   }
 
   try {
-    const result = await syncContributionData({ reason: 'manual' });
-    response.status(202).json(result);
+    syncContributionData({ reason: 'manual' }).catch((err) => {
+      console.error('[CohortTracker] Background sync failed:', err);
+    });
+    response.status(202).json({ status: 'queued', message: 'Sync started in the background.' });
   } catch (error) {
     response.status(500).json({
       error: error instanceof Error ? error.message : 'Contribution sync failed.',
     });
   }
+});
+
+app.use('/api', (request, response) => {
+  response.status(404).json({ error: 'Endpoint not found.' });
 });
 
 if (fs.existsSync(distPath)) {

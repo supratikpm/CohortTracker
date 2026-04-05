@@ -280,6 +280,29 @@ export function resetContributionDatabase() {
   database = null;
 }
 
+export function deleteStaleRepositories(activeRepositories) {
+  const db = getContributionDatabase();
+  
+  if (!activeRepositories || activeRepositories.length === 0) {
+    db.prepare('DELETE FROM contribution_snapshots').run();
+    return;
+  }
+
+  const repoConditions = activeRepositories
+    .map(() => '(repo_owner = ? AND repo_name = ?)')
+    .join(' OR ');
+
+  const parameters = [];
+  for (const repository of activeRepositories) {
+    parameters.push(repository.owner, repository.repo);
+  }
+
+  db.prepare(`
+    DELETE FROM contribution_snapshots
+    WHERE NOT (${repoConditions})
+  `).run(...parameters);
+}
+
 function runTransaction(work) {
   const db = getContributionDatabase();
 

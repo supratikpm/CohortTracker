@@ -7,9 +7,9 @@
     "dev": "concurrently \"npm:server:dev\" \"vite\"",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "server:dev": "node --watch server/index.mjs",
+    "server:dev": "node --watch --env-file=.env server/index.mjs",
     "server": "node server/index.mjs",
-    "test": "node --test --test-isolation=none server/**/*.test.mjs"
+    "test": "node --test"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
