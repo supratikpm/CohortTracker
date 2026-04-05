@@ -7,6 +7,7 @@ import {
   loadLatestSyncRun,
   replaceContributionWindow,
   startSyncRun,
+  deleteStaleRepositories,
 } from './database.mjs';
 import { fetchContributionRowsForRepository } from './github-sync.mjs';
 import { getContributionSchedulerState, startContributionScheduler } from './scheduler.mjs';
@@ -143,6 +144,13 @@ async function performSync({ reason }) {
   }
 
   const sinceDate = toDateKey(subtractDays(new Date(), config.sync.lookbackDays - 1));
+  
+  try {
+    deleteStaleRepositories(config.repositories);
+  } catch (err) {
+    console.error('[CohortTracker] Failed to delete stale repositories:', err);
+  }
+
   const syncRun = startSyncRun({
     reason,
     sinceDate,

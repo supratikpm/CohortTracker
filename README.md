@@ -106,6 +106,22 @@ Useful environment variables:
 - `VITE_CONTRIBUTION_DATA_MODE`
 - `VITE_CONTRIBUTION_SNAPSHOT_BASE_URL`
 
+## Backend Architecture
+
+The backend (`server/`) is an Express.js API designed to aggregate, score, store, and serve GitHub contribution data efficiently without relying on a large external database. It runs inside a Node.js process and stores data locally.
+
+### Core Files
+
+- **`server/index.mjs`**: The main entry point. Sets up the Express server, applies CORS policies, defines all `/api/...` routes, and bootstraps the background sync service.
+- **`server/lib/contribution-intelligence/service.mjs`**: The core application logic. It orchestrates syncing data, queries the datastore, and formats payloads for the leaderboard summary, history graphs, and user details.
+- **`server/lib/contribution-intelligence/github-sync.mjs`**: The external scraper. Responsible for calling the GitHub REST API (with proper pagination and auth tokens) to pull in new Pull Requests, Reviews, Commits, and Issues.
+- **`server/lib/contribution-intelligence/database.mjs`**: The persistence layer. It uses the native `node:sqlite` (DatabaseSync API) to synchronously maintain contribution snapshots and logging runs in a local `data/*.sqlite` file.
+- **`server/lib/contribution-intelligence/scoring.mjs`**: The scoring brain. Contains the logic determining a contributor's final score by applying configurable weight multipliers to specific activities.
+- **`server/lib/contribution-intelligence/scheduler.mjs`**: The CRON worker logic. It uses `node-cron` to schedule the background syncing jobs (e.g. daily at 6 AM UTC) that keep the database fresh.
+- **`server/lib/contribution-intelligence/config.mjs`**: Configuration loader. Merges settings seamlessly from the `server/config/*.json` flatfiles alongside `.env` variable overrides.
+- **`server/lib/contribution-intelligence/export-snapshot.mjs`**: The static builder. Reads from the SQLite database and generates static `.json` files inside `public/`, allowing the application to be deployed without an active backend hitting GitHub entirely.
+- **`server/lib/contribution-intelligence/dates.mjs`**: Date utilities holding logic regarding uniform UTC date calculations, bounds, and formatting required throughout the backend workflow.
+
 ## API Surface
 
 Current contribution endpoints:
